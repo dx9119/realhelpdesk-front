@@ -1056,4 +1056,21 @@ a.list-row:hover {
   .badge-group {
     justify-content: flex-start;
   }
+
+  /* 16px — иначе iOS Safari зумит страницу при фокусе поля. */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* Тач-таргеты ≥ 44px по высоте. */
+  .btn,
+  .nav-link {
+    min-height: 44px;
+  }
+
+  .btn {
+    padding: 11px 18px;
+  }
 }

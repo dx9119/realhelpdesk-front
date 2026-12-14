@@ -28,3 +28,4 @@ dist-ssr
 
 # OpenClaw agent workspace
 .openclaw/
+memory/
