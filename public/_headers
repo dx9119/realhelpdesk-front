@@ -1,0 +1,10 @@
+# Заголовки безопасности для статических хостингов, поддерживающих формат
+# `_headers` (Netlify, Cloudflare Pages и др.). Для nginx/apache продублируйте
+# их в конфигурации reverse-proxy. CSP здесь намеренно не задаётся: её
+# директивы зависят от реальных origin'ов API и Keycloak — пример в
+# SECURITY_REVIEW.md.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

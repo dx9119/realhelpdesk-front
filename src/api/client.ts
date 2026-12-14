@@ -1,0 +1,145 @@
+import type { ProblemDetail } from './types';
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') || '/api/v1';
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly problem?: ProblemDetail;
+
+  constructor(status: number, problem?: ProblemDetail) {
+    super(problem?.detail || problem?.title || `Ошибка запроса (HTTP ${status})`);
+    this.name = 'ApiError';
+    this.status = status;
+    this.problem = problem;
+  }
+}
+
+type TokenProvider = () => Promise<string | undefined>;
+
+let tokenProvider: TokenProvider = async () => undefined;
+
+export function setTokenProvider(provider: TokenProvider): void {
+  tokenProvider = provider;
+}
+
+type UnauthorizedHandler = () => void;
+
+let unauthorizedHandler: UnauthorizedHandler | undefined;
+
+/**
+ * Реакция на 401: сессия больше не действительна (токен отозван/истёк).
+ * Обработчик сбрасывает локальное состояние авторизации, чтобы приложение не
+ * продолжало работать с недействительным токеном.
+ */
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | undefined): void {
+  unauthorizedHandler = handler;
+}
+
+interface RequestOptions {
+  method?: string;
+  body?: unknown;
+  formData?: FormData;
+  headers?: Record<string, string>;
+}
+
+async function request(path: string, options: RequestOptions = {}): Promise<Response> {
+  const token = await tokenProvider();
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let body: BodyInit | undefined;
+  if (options.formData) {
+    body = options.formData;
+  } else if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(options.body);
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: options.method ?? 'GET',
+    headers,
+    body,
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      unauthorizedHandler?.();
+    }
+    let problem: ProblemDetail | undefined;
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.includes('json')) {
+      try {
+        problem = (await response.json()) as ProblemDetail;
+      } catch {
+        problem = undefined;
+      }
+    }
+    throw new ApiError(response.status, problem);
+  }
+
+  return response;
+}
+
+export interface ApiResult<T> {
+  data: T;
+  etag: string | null;
+}
+
+async function readJson<T>(response: Response): Promise<T> {
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
+  const response = await request(path);
+  return { data: await readJson<T>(response), etag: response.headers.get('ETag') };
+}
+
+export async function apiSend<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  headers?: Record<string, string>,
+): Promise<ApiResult<T>> {
+  const response = await request(path, { method, body, headers });
+  return { data: await readJson<T>(response), etag: response.headers.get('ETag') };
+}
+
+export async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
+  const response = await request(path, { method: 'POST', formData });
+  return readJson<T>(response);
+}
+
+export async function apiDelete(path: string): Promise<void> {
+  await request(path, { method: 'DELETE' });
+}
+
+export async function apiDownload(path: string): Promise<Blob> {
+  const response = await request(path);
+  return response.blob();
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    const problem = error.problem;
+    if (problem?.errors && Object.keys(problem.errors).length > 0) {
+      return Object.entries(problem.errors)
+        .map(([field, message]) => `${field}: ${message}`)
+        .join('; ');
+    }
+    if (problem?.code) {
+      return `${error.message} (${problem.code})`;
+    }
+    return error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return 'Неизвестная ошибка';
+}
