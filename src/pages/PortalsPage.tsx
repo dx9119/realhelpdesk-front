@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { apiGet, apiSend, errorMessage } from '../api/client';
+import { apiGet, apiSend } from '../api/client';
 import type { PageResponse, PortalResponse } from '../api/types';
 import { EmptyState, ErrorBanner, Pagination, Spinner } from '../components/ui';
+import { useApiPage } from '../hooks/useApiPage';
+import { useFormSubmit } from '../hooks/useFormSubmit';
 import { formatDate } from '../lib/format';
 
 const PAGE_SIZE = 12;
@@ -11,40 +13,23 @@ const PAGE_SIZE = 12;
 export function PortalsPage() {
   const navigate = useNavigate();
   const [page, setPage] = useState(0);
-  const [portals, setPortals] = useState<PageResponse<PortalResponse> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+
+  const { data: portals, loading, error, reload } = useApiPage<PageResponse<PortalResponse>>(
+    () =>
+      apiGet<PageResponse<PortalResponse>>(
+        `/portals/accessible?page=${page}&size=${PAGE_SIZE}&sortBy=createdAt&order=desc`,
+      ).then(({ data }) => data),
+    [page],
+  );
 
   const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const { data } = await apiGet<PageResponse<PortalResponse>>(
-        `/portals/accessible?page=${page}&size=${PAGE_SIZE}&sortBy=createdAt&order=desc`,
-      );
-      setPortals(data);
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setLoading(false);
-    }
-  }, [page]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const form = useFormSubmit();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setSaving(true);
-    setFormError(null);
-    try {
+    await form.submit(async () => {
       const { data } = await apiSend<{ id: number }>('POST', '/portals', {
         name: name.trim(),
         description: description.trim() || undefined,
@@ -53,11 +38,7 @@ export function PortalsPage() {
       setDescription('');
       setFormOpen(false);
       navigate(`/portals/${data.id}`);
-    } catch (cause) {
-      setFormError(errorMessage(cause));
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   return (
@@ -72,7 +53,7 @@ export function PortalsPage() {
           className="btn btn-primary"
           onClick={() => {
             setFormOpen((open) => !open);
-            setFormError(null);
+            form.clearError();
           }}
         >
           {formOpen ? 'Отмена' : 'Создать портал'}
@@ -82,7 +63,7 @@ export function PortalsPage() {
       {formOpen ? (
         <form className="card form-card" onSubmit={submit}>
           <h2>Новый портал</h2>
-          {formError ? <ErrorBanner message={formError} /> : null}
+          {form.error ? <ErrorBanner message={form.error} /> : null}
           <label className="field">
             <span>Название</span>
             <input
@@ -105,14 +86,14 @@ export function PortalsPage() {
           </label>
           <p className="hint">Создание портала требует подтверждённого email.</p>
           <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={saving || !name.trim()}>
-              {saving ? 'Создание…' : 'Создать'}
+            <button type="submit" className="btn btn-primary" disabled={form.submitting || !name.trim()}>
+              {form.submitting ? 'Создание…' : 'Создать'}
             </button>
           </div>
         </form>
       ) : null}
 
-      {error ? <ErrorBanner message={error} onRetry={() => void load()} /> : null}
+      {error ? <ErrorBanner message={error} onRetry={reload} /> : null}
 
       {loading ? (
         <Spinner label="Загружаем порталы…" />

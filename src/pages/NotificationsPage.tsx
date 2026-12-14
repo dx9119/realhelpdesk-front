@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { apiGet, apiSend, errorMessage } from '../api/client';
 import type { NotificationResponse, PageResponse } from '../api/types';
 import { EmptyState, ErrorBanner, Pagination, Spinner } from '../components/ui';
+import { useApiPage } from '../hooks/useApiPage';
 import { formatDate, notificationLabels } from '../lib/format';
 
 const PAGE_SIZE = 20;
@@ -11,38 +12,26 @@ const PAGE_SIZE = 20;
 export function NotificationsPage() {
   const [page, setPage] = useState(0);
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const [data, setData] = useState<PageResponse<NotificationResponse> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await apiGet<PageResponse<NotificationResponse>>(
+  const notifications = useApiPage<PageResponse<NotificationResponse>>(
+    () =>
+      apiGet<PageResponse<NotificationResponse>>(
         `/notifications?page=${page}&size=${PAGE_SIZE}&sortBy=createdAt&order=desc&unreadOnly=${unreadOnly}`,
-      );
-      setData(result.data);
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setLoading(false);
-    }
-  }, [page, unreadOnly]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+      ).then(({ data }) => data),
+    [page, unreadOnly],
+  );
+  const { data, loading } = notifications;
 
   const markRead = async (id: number) => {
     setBusy(true);
-    setError(null);
+    setActionError(null);
     try {
       await apiSend<void>('PUT', `/notifications/${id}/read`);
-      await load();
+      notifications.reload();
     } catch (cause) {
-      setError(errorMessage(cause));
+      setActionError(errorMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -50,12 +39,12 @@ export function NotificationsPage() {
 
   const markAllRead = async () => {
     setBusy(true);
-    setError(null);
+    setActionError(null);
     try {
       await apiSend<void>('PUT', '/notifications/read-all');
-      await load();
+      notifications.reload();
     } catch (cause) {
-      setError(errorMessage(cause));
+      setActionError(errorMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -85,7 +74,8 @@ export function NotificationsPage() {
         <span>Только непрочитанные</span>
       </label>
 
-      {error ? <ErrorBanner message={error} onRetry={() => void load()} /> : null}
+      {actionError ? <ErrorBanner message={actionError} /> : null}
+      {notifications.error ? <ErrorBanner message={notifications.error} onRetry={notifications.reload} /> : null}
 
       {loading ? (
         <Spinner label="Загружаем уведомления…" />

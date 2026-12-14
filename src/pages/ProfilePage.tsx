@@ -1,61 +1,45 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 
-import { apiGet, apiSend, errorMessage } from '../api/client';
+import { apiGet, apiSend } from '../api/client';
 import type { UserInfoResponse } from '../api/types';
 import { ErrorBanner, Spinner } from '../components/ui';
+import { useFormSubmit } from '../hooks/useFormSubmit';
+import { useResource } from '../hooks/useResource';
 import { formatDate } from '../lib/format';
 
 export function ProfilePage() {
-  const [profile, setProfile] = useState<UserInfoResponse | null>(null);
-  const [etag, setEtag] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const profile = useResource<UserInfoResponse>(() => apiGet<UserInfoResponse>('/users/profile'), []);
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [middleName, setMiddleName] = useState('');
   const [additionalInfo, setAdditionalInfo] = useState('');
-  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const form = useFormSubmit();
+  const [formApplied, setFormApplied] = useState(false);
 
-  const apply = (data: UserInfoResponse, tag: string | null) => {
-    setProfile(data);
-    setEtag(tag);
+  const apply = (data: UserInfoResponse) => {
     setFirstName(data.firstName ?? '');
     setLastName(data.lastName ?? '');
     setMiddleName(data.middleName ?? '');
     setAdditionalInfo(data.additionalInfo ?? '');
+    setFormApplied(true);
   };
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const { data, etag: tag } = await apiGet<UserInfoResponse>('/users/profile');
-      apply(data, tag);
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // Первичная инициализация формы из загруженного профиля.
+  if (profile.data && !formApplied) {
+    apply(profile.data);
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setSaving(true);
     setSaved(false);
-    setFormError(null);
-    try {
+    await form.submit(async () => {
       const headers: Record<string, string> = {};
-      if (etag) {
-        headers['If-Match'] = etag;
+      if (profile.etag) {
+        headers['If-Match'] = profile.etag;
       }
-      const { data, etag: tag } = await apiSend<UserInfoResponse>(
+      const { data, etag } = await apiSend<UserInfoResponse>(
         'PATCH',
         '/users/profile',
         {
@@ -66,16 +50,13 @@ export function ProfilePage() {
         },
         headers,
       );
-      apply(data, tag);
+      apply(data);
+      profile.updateEtag(etag);
       setSaved(true);
-    } catch (cause) {
-      setFormError(errorMessage(cause));
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
-  if (loading) {
+  if (profile.loading) {
     return (
       <div className="page">
         <Spinner label="Загружаем профиль…" />
@@ -83,10 +64,10 @@ export function ProfilePage() {
     );
   }
 
-  if (error || !profile) {
+  if (profile.error || !profile.data) {
     return (
       <div className="page">
-        <ErrorBanner message={error ?? 'Профиль недоступен'} onRetry={() => void load()} />
+        <ErrorBanner message={profile.error ?? 'Профиль недоступен'} onRetry={profile.reload} />
       </div>
     );
   }
@@ -104,29 +85,29 @@ export function ProfilePage() {
         <div className="profile-row">
           <span className="muted">Email</span>
           <span>
-            {profile.email}{' '}
-            <span className={`badge ${profile.emailVerified ? 'badge-ok' : 'badge-warn'}`}>
-              {profile.emailVerified ? 'подтверждён' : 'не подтверждён'}
+            {profile.data.email}{' '}
+            <span className={`badge ${profile.data.emailVerified ? 'badge-ok' : 'badge-warn'}`}>
+              {profile.data.emailVerified ? 'подтверждён' : 'не подтверждён'}
             </span>
           </span>
         </div>
         <div className="profile-row">
           <span className="muted">Роль</span>
-          <span>{profile.userRole}</span>
+          <span>{profile.data.userRole}</span>
         </div>
         <div className="profile-row">
           <span className="muted">Статус</span>
-          <span>{profile.userStatus}</span>
+          <span>{profile.data.userStatus}</span>
         </div>
         <div className="profile-row">
           <span className="muted">Создан</span>
-          <span>{formatDate(profile.createdAt)}</span>
+          <span>{formatDate(profile.data.createdAt)}</span>
         </div>
       </div>
 
       <form className="card form-card" onSubmit={submit}>
         <h2>Личные данные</h2>
-        {formError ? <ErrorBanner message={formError} /> : null}
+        {form.error ? <ErrorBanner message={form.error} /> : null}
         {saved ? <div className="ok-banner">Изменения сохранены</div> : null}
         <div className="form-row">
           <label className="field">
@@ -152,8 +133,8 @@ export function ProfilePage() {
           />
         </label>
         <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? 'Сохранение…' : 'Сохранить'}
+          <button type="submit" className="btn btn-primary" disabled={form.submitting}>
+            {form.submitting ? 'Сохранение…' : 'Сохранить'}
           </button>
         </div>
       </form>

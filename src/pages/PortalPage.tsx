@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import { apiGet, apiSend, errorMessage } from '../api/client';
+import { apiGet, apiSend } from '../api/client';
 import type {
   PageResponse,
   PortalInfoResponse,
@@ -11,6 +11,9 @@ import type {
   TicketStatus,
 } from '../api/types';
 import { EmptyState, ErrorBanner, Pagination, PriorityBadge, Spinner, StatusBadge } from '../components/ui';
+import { useApiPage } from '../hooks/useApiPage';
+import { useFormSubmit } from '../hooks/useFormSubmit';
+import { useResource } from '../hooks/useResource';
 import { formatDate, priorityLabels, statusLabels } from '../lib/format';
 import { parseRouteId } from '../lib/routeId';
 
@@ -24,77 +27,41 @@ export function PortalPage() {
   const portalId = parseRouteId(params.portalId);
   const navigate = useNavigate();
 
-  const [info, setInfo] = useState<PortalInfoResponse | null>(null);
-  const [infoError, setInfoError] = useState<string | null>(null);
+  const infoId = portalId;
+  const info = useResource<PortalInfoResponse>(() => apiGet<PortalInfoResponse>(`/portals/${infoId ?? 0}`), [infoId]);
 
   const [status, setStatus] = useState<TicketStatus | ''>('');
   const [page, setPage] = useState(0);
-  const [tickets, setTickets] = useState<PageResponse<TicketResponse> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+
+  const ticketsPage = useApiPage<PageResponse<TicketResponse>>(
+    () => {
+      if (portalId === null) {
+        return Promise.resolve(null);
+      }
+      const statusQuery = status ? `&status=${status}` : '';
+      return apiGet<PageResponse<TicketResponse>>(
+        `/portals/${portalId}/tickets?page=${page}&size=${PAGE_SIZE}&sortBy=createdAt&order=desc${statusQuery}`,
+      ).then(({ data }) => data);
+    },
+    [portalId, page, status],
+  );
+  const tickets = ticketsPage.data;
+  const loading = portalId === null ? false : ticketsPage.loading;
+  const error = ticketsPage.error;
 
   const [formOpen, setFormOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [priority, setPriority] = useState<TicketPriority>('MEDIUM');
   const [access, setAccess] = useState<TicketAccessStatus>('ALL_USERS');
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (portalId === null) {
-      return;
-    }
-    let active = true;
-    setInfoError(null);
-    apiGet<PortalInfoResponse>(`/portals/${portalId}`)
-      .then(({ data }) => {
-        if (active) {
-          setInfo(data);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setInfoError(errorMessage(cause));
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [portalId]);
-
-  const loadTickets = useCallback(async () => {
-    if (portalId === null) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const statusQuery = status ? `&status=${status}` : '';
-      const { data } = await apiGet<PageResponse<TicketResponse>>(
-        `/portals/${portalId}/tickets?page=${page}&size=${PAGE_SIZE}&sortBy=createdAt&order=desc${statusQuery}`,
-      );
-      setTickets(data);
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setLoading(false);
-    }
-  }, [portalId, page, status]);
-
-  useEffect(() => {
-    void loadTickets();
-  }, [loadTickets]);
+  const form = useFormSubmit();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (portalId === null) {
       return;
     }
-    setSaving(true);
-    setFormError(null);
-    try {
+    await form.submit(async () => {
       const { data } = await apiSend<{ id: number }>('POST', `/portals/${portalId}/tickets`, {
         title: title.trim(),
         body: body.trim() || undefined,
@@ -106,11 +73,7 @@ export function PortalPage() {
       setPriority('MEDIUM');
       setFormOpen(false);
       navigate(`/portals/${portalId}/tickets/${data.id}`);
-    } catch (cause) {
-      setFormError(errorMessage(cause));
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   if (portalId === null) {
@@ -132,27 +95,27 @@ export function PortalPage() {
 
       <div className="page-header">
         <div>
-          <h1>{info?.namePortal ?? 'Портал'}</h1>
-          <p className="muted">{info?.description || 'Без описания'}</p>
+          <h1>{info.data?.namePortal ?? 'Портал'}</h1>
+          <p className="muted">{info.data?.description || 'Без описания'}</p>
         </div>
         <button
           type="button"
           className="btn btn-primary"
           onClick={() => {
             setFormOpen((open) => !open);
-            setFormError(null);
+            form.clearError();
           }}
         >
           {formOpen ? 'Отмена' : 'Создать заявку'}
         </button>
       </div>
 
-      {infoError ? <ErrorBanner message={infoError} /> : null}
+      {info.error ? <ErrorBanner message={info.error} /> : null}
 
       {formOpen ? (
         <form className="card form-card" onSubmit={submit}>
           <h2>Новая заявка</h2>
-          {formError ? <ErrorBanner message={formError} /> : null}
+          {form.error ? <ErrorBanner message={form.error} /> : null}
           <label className="field">
             <span>Тема</span>
             <input
@@ -193,8 +156,8 @@ export function PortalPage() {
             </label>
           </div>
           <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={saving || !title.trim()}>
-              {saving ? 'Создание…' : 'Создать заявку'}
+            <button type="submit" className="btn btn-primary" disabled={form.submitting || !title.trim()}>
+              {form.submitting ? 'Создание…' : 'Создать заявку'}
             </button>
           </div>
         </form>
@@ -221,7 +184,7 @@ export function PortalPage() {
         </label>
       </div>
 
-      {error ? <ErrorBanner message={error} onRetry={() => void loadTickets()} /> : null}
+      {error ? <ErrorBanner message={error} onRetry={ticketsPage.reload} /> : null}
 
       {loading ? (
         <Spinner label="Загружаем заявки…" />
