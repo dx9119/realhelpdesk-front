@@ -34,5 +34,10 @@ export default defineConfig(({ mode }) => {
       // Сорс-мапы не публикуем: они раскрывают структуру и логику кода.
       sourcemap: false,
     },
+    test: {
+      environment: 'jsdom',
+      globals: true,
+      include: ['src/**/*.test.{ts,tsx}'],
+    },
   };
 });
