@@ -18,8 +18,40 @@
   color-scheme: light;
 }
 
+/* Тёмная тема: переопределяем только токены, размеры не трогаем. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1420;
+    --surface: #171e2e;
+    --surface-muted: #1d2536;
+    --border: #2a3450;
+    --border-strong: #3a4666;
+    --text: #e6ebf5;
+    --muted: #94a0b8;
+    --primary: #5b8cff;
+    --primary-dark: #7ba1ff;
+    --danger: #e05b5b;
+    --danger-dark: #ea8080;
+    --ok: #35b47a;
+    --warn: #d99a26;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.35);
+    color-scheme: dark;
+  }
+}
+
 * {
   box-sizing: border-box;
+}
+
+::selection {
+  background: rgba(47, 111, 237, 0.22);
+}
+
+/* Видимый фокус для навигации с клавиатуры. */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 html,
@@ -96,6 +128,12 @@ a:hover {
   border-bottom: 1px solid var(--border);
 }
 
+@media (prefers-color-scheme: dark) {
+  .navbar {
+    background: rgba(23, 30, 46, 0.88);
+  }
+}
+
 .navbar-inner {
   max-width: 1080px;
   margin: 0 auto;
@@ -168,6 +206,12 @@ a:hover {
   background: #eaf0ff;
 }
 
+@media (prefers-color-scheme: dark) {
+  .nav-link.active {
+    background: rgba(91, 140, 255, 0.16);
+  }
+}
+
 .nav-badge {
   margin-left: 6px;
   display: inline-flex;
@@ -209,6 +253,13 @@ a:hover {
   font-size: 0.75rem;
   font-weight: 700;
   flex-shrink: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .avatar {
+    background: rgba(91, 140, 255, 0.2);
+    color: #a9c2ff;
+  }
 }
 
 .avatar-sm {
@@ -277,6 +328,18 @@ a:hover {
 
 .btn-danger:hover:not(:disabled) {
   background: #fbdede;
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-danger {
+    background: rgba(214, 69, 69, 0.14);
+    border-color: rgba(214, 69, 69, 0.4);
+    color: #f0a0a0;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(214, 69, 69, 0.22);
+  }
 }
 
 .btn-sm {
@@ -416,6 +479,12 @@ input[type='file'] {
   font-size: 0.85rem;
 }
 
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+}
+
 .field-inline select {
   width: auto;
   min-width: 150px;
@@ -486,6 +555,13 @@ input[type='file'] {
   font-size: 1.05rem;
 }
 
+@media (prefers-color-scheme: dark) {
+  .portal-icon {
+    background: rgba(91, 140, 255, 0.18);
+    color: #a9c2ff;
+  }
+}
+
 .portal-description {
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -513,6 +589,13 @@ input[type='file'] {
   transition: background 0.12s ease;
 }
 
+/* Даты и номера в мета-строках читаются ровнее с табличными цифрами. */
+.list-row-meta,
+.message-meta,
+.pagination {
+  font-variant-numeric: tabular-nums;
+}
+
 .list-row:last-child {
   border-bottom: none;
 }
@@ -524,6 +607,12 @@ a.list-row:hover {
 
 .list-row-unread {
   background: #f4f8ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .list-row-unread {
+    background: rgba(91, 140, 255, 0.07);
+  }
 }
 
 .list-row-main {
@@ -567,6 +656,48 @@ a.list-row:hover {
   white-space: nowrap;
   background: #eef1f7;
   color: #4a5568;
+}
+
+/* В тёмной теме статусные бейджи держим на своих «тонах», но приглушённо. */
+@media (prefers-color-scheme: dark) {
+  .badge {
+    background: #232d44;
+    color: #aab4c8;
+  }
+
+  .badge-status-open {
+    background: rgba(47, 111, 237, 0.18);
+    color: #8fb3ff;
+  }
+
+  .badge-status-in_progress,
+  .badge-warn,
+  .badge-priority-medium {
+    background: rgba(200, 133, 10, 0.18);
+    color: #e3b45c;
+  }
+
+  .badge-status-closed,
+  .badge-ok,
+  .badge-priority-low {
+    background: rgba(31, 157, 99, 0.18);
+    color: #6fd3a3;
+  }
+
+  .badge-priority-critical {
+    background: rgba(214, 69, 69, 0.2);
+    color: #f09a9a;
+  }
+
+  .badge-priority-high {
+    background: rgba(200, 100, 30, 0.2);
+    color: #eda366;
+  }
+
+  .badge-priority-none {
+    background: #232d44;
+    color: #8d97ac;
+  }
 }
 
 .badge-status-open {
@@ -742,9 +873,31 @@ a.list-row:hover {
   animation: spin 0.8s linear infinite;
 }
 
+@media (prefers-color-scheme: dark) {
+  .spinner-circle {
+    border-color: #2a3450;
+    border-top-color: var(--primary);
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .spinner-circle {
+    animation: none;
+    border-top-color: var(--primary);
   }
 }
 
@@ -770,6 +923,20 @@ a.list-row:hover {
   background: #e3f6ec;
   border: 1px solid #bfe8d1;
   color: #177a4c;
+}
+
+@media (prefers-color-scheme: dark) {
+  .error-banner {
+    background: rgba(214, 69, 69, 0.14);
+    border-color: rgba(214, 69, 69, 0.4);
+    color: #f0a0a0;
+  }
+
+  .ok-banner {
+    background: rgba(31, 157, 99, 0.14);
+    border-color: rgba(31, 157, 99, 0.4);
+    color: #7fd8ac;
+  }
 }
 
 .empty-state {
@@ -835,6 +1002,19 @@ a.list-row:hover {
 
 .login-card h1 {
   font-size: 1.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .login-screen {
+    background:
+      radial-gradient(900px 420px at 20% -10%, rgba(91, 140, 255, 0.14) 0%, transparent 60%),
+      radial-gradient(700px 380px at 100% 10%, rgba(91, 140, 255, 0.1) 0%, transparent 55%),
+      var(--bg);
+  }
+
+  .login-card {
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  }
 }
 
 .login-hint {
