@@ -1,3 +1,6 @@
+import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+
 import type { TicketPriority, TicketStatus } from '../api/types';
 import { priorityLabels, statusLabels } from '../lib/format';
 
@@ -23,6 +26,16 @@ export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: (
   );
 }
 
+export function Notice({
+  variant = 'info',
+  children,
+}: {
+  variant?: 'info' | 'warn' | 'ok';
+  children: ReactNode;
+}) {
+  return <div className={`notice notice-${variant}`}>{children}</div>;
+}
+
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
     <div className="empty-state">
@@ -38,6 +51,10 @@ export function StatusBadge({ status }: { status: TicketStatus }) {
 
 export function PriorityBadge({ priority }: { priority: TicketPriority }) {
   return <span className={`badge badge-priority-${priority.toLowerCase()}`}>{priorityLabels[priority]}</span>;
+}
+
+export function Badge({ tone = 'neutral', children }: { tone?: string; children: ReactNode }) {
+  return <span className={`badge badge-${tone}`}>{children}</span>;
 }
 
 interface PaginationProps {
@@ -67,6 +84,141 @@ export function Pagination({ page, totalPages, totalElements, onChange }: Pagina
       >
         Вперёд
       </button>
+    </div>
+  );
+}
+
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="page-header">
+      <div>
+        <h1>{title}</h1>
+        {subtitle ? <p className="muted">{subtitle}</p> : null}
+      </div>
+      {actions ? <div className="page-header-actions">{actions}</div> : null}
+    </div>
+  );
+}
+
+export interface TabItem {
+  id: string;
+  label: ReactNode;
+}
+
+export function Tabs({
+  items,
+  active,
+  onChange,
+}: {
+  items: TabItem[];
+  active: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <div className="tabs" role="tablist">
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          role="tab"
+          aria-selected={item.id === active}
+          className={item.id === active ? 'tab tab-active' : 'tab'}
+          onClick={() => onChange(item.id)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+interface ModalProps {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  wide?: boolean;
+}
+
+export function Modal({ open, title, onClose, children, footer, wide }: ModalProps) {
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) {
+    return null;
+  }
+
+  return createPortal(
+    <div
+      className="modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div className={wide ? 'modal modal-wide' : 'modal'} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="modal-header">
+          <h2>{title}</h2>
+          <button type="button" className="icon-button" aria-label="Закрыть" onClick={onClose}>
+            ×
+          </button>
+        </div>
+        <div className="modal-body">{children}</div>
+        {footer ? <div className="modal-footer">{footer}</div> : null}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+export function Toggle({
+  checked,
+  onChange,
+  label,
+  hint,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: ReactNode;
+  hint?: ReactNode;
+  disabled?: boolean;
+}) {
+  return (
+    <label className={disabled ? 'toggle-row toggle-disabled' : 'toggle-row'}>
+      <input
+        type="checkbox"
+        className="toggle-input"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className="toggle-track" aria-hidden="true" />
+      <span className="toggle-text">
+        <span>{label}</span>
+        {hint ? <span className="muted small">{hint}</span> : null}
+      </span>
+    </label>
+  );
+}
+
+export function SectionTitle({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="section-title">
+      <h2>{title}</h2>
+      {actions ? <div className="section-actions">{actions}</div> : null}
     </div>
   );
 }

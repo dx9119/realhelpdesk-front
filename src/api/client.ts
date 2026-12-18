@@ -2,6 +2,9 @@ import type { ProblemDetail } from './types';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') || '/api/v1';
 
+/** Базовый путь API: используется также SSE-клиентом уведомлений. */
+export const apiBaseUrl = API_BASE;
+
 export class ApiError extends Error {
   readonly status: number;
   readonly problem?: ProblemDetail;
@@ -22,6 +25,11 @@ export function setTokenProvider(provider: TokenProvider): void {
   tokenProvider = provider;
 }
 
+/** Текущий access-токен для запросов вне стандартного JSON-клиента (SSE). */
+export async function getAuthToken(): Promise<string | undefined> {
+  return tokenProvider();
+}
+
 type UnauthorizedHandler = () => void;
 
 let unauthorizedHandler: UnauthorizedHandler | undefined;
@@ -40,6 +48,7 @@ interface RequestOptions {
   body?: unknown;
   formData?: FormData;
   headers?: Record<string, string>;
+  signal?: AbortSignal;
 }
 
 async function request(path: string, options: RequestOptions = {}): Promise<Response> {
@@ -62,6 +71,7 @@ async function request(path: string, options: RequestOptions = {}): Promise<Resp
     method: options.method ?? 'GET',
     headers,
     body,
+    signal: options.signal,
   });
 
   if (!response.ok) {
@@ -96,8 +106,8 @@ async function readJson<T>(response: Response): Promise<T> {
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
-  const response = await request(path);
+export async function apiGet<T>(path: string, options?: { signal?: AbortSignal }): Promise<ApiResult<T>> {
+  const response = await request(path, { signal: options?.signal });
   return { data: await readJson<T>(response), etag: response.headers.get('ETag') };
 }
 

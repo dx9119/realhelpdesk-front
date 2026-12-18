@@ -1,20 +1,30 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 
 import { apiGet, apiSend } from '../api/client';
-import type { UserInfoResponse } from '../api/types';
-import { ErrorBanner, Spinner } from '../components/ui';
+import type { UserInfoResponse, UserPlatformSource } from '../api/types';
+import { useAuth } from '../auth/AuthContext';
+import { ErrorBanner, PageHeader, Spinner } from '../components/ui';
 import { useFormSubmit } from '../hooks/useFormSubmit';
 import { useResource } from '../hooks/useResource';
-import { formatDate } from '../lib/format';
+import { formatDate, roleLabels, userStatusLabels } from '../lib/format';
+import { useToast } from '../toast/ToastContext';
+
+const platformLabels: Record<UserPlatformSource, string> = {
+  LOCAL: 'Локальная учётная запись',
+  TELEGRAM: 'Telegram',
+  KEYCLOAK: 'Keycloak',
+};
 
 export function ProfilePage() {
+  const { refreshProfile } = useAuth();
+  const { notify } = useToast();
   const profile = useResource<UserInfoResponse>(() => apiGet<UserInfoResponse>('/users/profile'), []);
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [middleName, setMiddleName] = useState('');
   const [additionalInfo, setAdditionalInfo] = useState('');
-  const [saved, setSaved] = useState(false);
   const form = useFormSubmit();
   const [formApplied, setFormApplied] = useState(false);
 
@@ -33,7 +43,6 @@ export function ProfilePage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setSaved(false);
     await form.submit(async () => {
       const headers: Record<string, string> = {};
       if (profile.etag) {
@@ -52,7 +61,8 @@ export function ProfilePage() {
       );
       apply(data);
       profile.updateEtag(etag);
-      setSaved(true);
+      await refreshProfile();
+      notify('Профиль сохранён', 'ok');
     });
   };
 
@@ -74,12 +84,15 @@ export function ProfilePage() {
 
   return (
     <div className="page">
-      <div className="page-header">
-        <div>
-          <h1>Профиль</h1>
-          <p className="muted">Данные учётной записи и настройки видимости для других пользователей.</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Профиль"
+        subtitle="Данные учётной записи и настройки видимости для других пользователей."
+        actions={
+          <Link to="/notify-settings" className="btn btn-ghost">
+            Email и уведомления
+          </Link>
+        }
+      />
 
       <div className="card profile-summary">
         <div className="profile-row">
@@ -89,15 +102,25 @@ export function ProfilePage() {
             <span className={`badge ${profile.data.emailVerified ? 'badge-ok' : 'badge-warn'}`}>
               {profile.data.emailVerified ? 'подтверждён' : 'не подтверждён'}
             </span>
+            {!profile.data.emailVerified ? (
+              <>
+                {' '}
+                <Link to="/notify-settings">Подтвердить</Link>
+              </>
+            ) : null}
           </span>
         </div>
         <div className="profile-row">
           <span className="muted">Роль</span>
-          <span>{profile.data.userRole}</span>
+          <span>{roleLabels[profile.data.userRole] ?? profile.data.userRole}</span>
         </div>
         <div className="profile-row">
           <span className="muted">Статус</span>
-          <span>{profile.data.userStatus}</span>
+          <span>{userStatusLabels[profile.data.userStatus] ?? profile.data.userStatus}</span>
+        </div>
+        <div className="profile-row">
+          <span className="muted">Источник</span>
+          <span>{platformLabels[profile.data.userPlatformSource] ?? profile.data.userPlatformSource}</span>
         </div>
         <div className="profile-row">
           <span className="muted">Создан</span>
@@ -108,7 +131,6 @@ export function ProfilePage() {
       <form className="card form-card" onSubmit={submit}>
         <h2>Личные данные</h2>
         {form.error ? <ErrorBanner message={form.error} /> : null}
-        {saved ? <div className="ok-banner">Изменения сохранены</div> : null}
         <div className="form-row">
           <label className="field">
             <span>Имя</span>

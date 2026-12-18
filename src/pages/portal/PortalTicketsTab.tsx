@@ -1,43 +1,41 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 
-import { apiGet, apiSend } from '../api/client';
+import { apiGet, apiSend } from '../../api/client';
 import type {
   PageResponse,
-  PortalInfoResponse,
   TicketAccessStatus,
   TicketPriority,
   TicketResponse,
   TicketStatus,
-} from '../api/types';
-import { EmptyState, ErrorBanner, Pagination, PriorityBadge, Spinner, StatusBadge } from '../components/ui';
-import { useApiPage } from '../hooks/useApiPage';
-import { useFormSubmit } from '../hooks/useFormSubmit';
-import { useResource } from '../hooks/useResource';
-import { formatDate, priorityLabels, statusLabels } from '../lib/format';
-import { parseRouteId } from '../lib/routeId';
+} from '../../api/types';
+import {
+  EmptyState,
+  ErrorBanner,
+  Pagination,
+  PriorityBadge,
+  Spinner,
+  StatusBadge,
+} from '../../components/ui';
+import { useApiPage } from '../../hooks/useApiPage';
+import { useFormSubmit } from '../../hooks/useFormSubmit';
+import { formatDate, priorityLabels, statusLabels } from '../../lib/format';
+import type { PortalOutletContext } from './portalContext';
 
 const PAGE_SIZE = 15;
 
 const PRIORITIES: TicketPriority[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE'];
 const STATUSES: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'CLOSED'];
 
-export function PortalPage() {
-  const params = useParams();
-  const portalId = parseRouteId(params.portalId);
+export function PortalTicketsTab() {
+  const { portalId } = useOutletContext<PortalOutletContext>();
   const navigate = useNavigate();
-
-  const infoId = portalId;
-  const info = useResource<PortalInfoResponse>(() => apiGet<PortalInfoResponse>(`/portals/${infoId ?? 0}`), [infoId]);
 
   const [status, setStatus] = useState<TicketStatus | ''>('');
   const [page, setPage] = useState(0);
 
   const ticketsPage = useApiPage<PageResponse<TicketResponse>>(
     () => {
-      if (portalId === null) {
-        return Promise.resolve(null);
-      }
       const statusQuery = status ? `&status=${status}` : '';
       return apiGet<PageResponse<TicketResponse>>(
         `/portals/${portalId}/tickets?page=${page}&size=${PAGE_SIZE}&sortBy=createdAt&order=desc${statusQuery}`,
@@ -46,57 +44,54 @@ export function PortalPage() {
     [portalId, page, status],
   );
   const tickets = ticketsPage.data;
-  const loading = portalId === null ? false : ticketsPage.loading;
-  const error = ticketsPage.error;
 
   const [formOpen, setFormOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [priority, setPriority] = useState<TicketPriority>('MEDIUM');
-  const [access, setAccess] = useState<TicketAccessStatus>('ALL_USERS');
+  const [accessStatus, setAccessStatus] = useState<TicketAccessStatus>('ALL_USERS');
   const form = useFormSubmit();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (portalId === null) {
-      return;
-    }
     await form.submit(async () => {
       const { data } = await apiSend<{ id: number }>('POST', `/portals/${portalId}/tickets`, {
         title: title.trim(),
         body: body.trim() || undefined,
         ticketPriority: priority,
-        ticketAccessStatus: access,
+        ticketAccessStatus: accessStatus,
       });
       setTitle('');
       setBody('');
       setPriority('MEDIUM');
+      setAccessStatus('ALL_USERS');
       setFormOpen(false);
       navigate(`/portals/${portalId}/tickets/${data.id}`);
     });
   };
 
-  if (portalId === null) {
-    return (
-      <div className="page">
-        <Link to="/" className="back-link">
-          ← Все порталы
-        </Link>
-        <ErrorBanner message="Некорректный идентификатор портала" />
-      </div>
-    );
-  }
-
   return (
-    <div className="page">
-      <Link to="/" className="back-link">
-        ← Все порталы
-      </Link>
-
-      <div className="page-header">
-        <div>
-          <h1>{info.data?.namePortal ?? 'Портал'}</h1>
-          <p className="muted">{info.data?.description || 'Без описания'}</p>
+    <div className="stack">
+      <div className="toolbar">
+        <div className="toolbar-main">
+          <h2>Заявки</h2>
+          <label className="field field-inline">
+            <span>Статус</span>
+            <select
+              value={status}
+              onChange={(event) => {
+                setPage(0);
+                setStatus(event.target.value as TicketStatus | '');
+              }}
+            >
+              <option value="">Все</option>
+              {STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {statusLabels[value]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <button
           type="button"
@@ -109,8 +104,6 @@ export function PortalPage() {
           {formOpen ? 'Отмена' : 'Создать заявку'}
         </button>
       </div>
-
-      {info.error ? <ErrorBanner message={info.error} /> : null}
 
       {formOpen ? (
         <form className="card form-card" onSubmit={submit}>
@@ -149,7 +142,10 @@ export function PortalPage() {
             </label>
             <label className="field">
               <span>Доступ</span>
-              <select value={access} onChange={(event) => setAccess(event.target.value as TicketAccessStatus)}>
+              <select
+                value={accessStatus}
+                onChange={(event) => setAccessStatus(event.target.value as TicketAccessStatus)}
+              >
                 <option value="ALL_USERS">Все пользователи портала</option>
                 <option value="CREATOR_AND_PORTAL_USERS">Автор и пользователи портала</option>
               </select>
@@ -163,30 +159,9 @@ export function PortalPage() {
         </form>
       ) : null}
 
-      <div className="toolbar">
-        <h2>Заявки</h2>
-        <label className="field field-inline">
-          <span>Статус</span>
-          <select
-            value={status}
-            onChange={(event) => {
-              setPage(0);
-              setStatus(event.target.value as TicketStatus | '');
-            }}
-          >
-            <option value="">Все</option>
-            {STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {statusLabels[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      {ticketsPage.error ? <ErrorBanner message={ticketsPage.error} onRetry={ticketsPage.reload} /> : null}
 
-      {error ? <ErrorBanner message={error} onRetry={ticketsPage.reload} /> : null}
-
-      {loading ? (
+      {ticketsPage.loading ? (
         <Spinner label="Загружаем заявки…" />
       ) : tickets && tickets.content.length > 0 ? (
         <>

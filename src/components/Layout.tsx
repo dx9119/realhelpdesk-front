@@ -1,33 +1,27 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 
-import { apiGet } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { initials } from '../lib/format';
+import { notificationEventLabel, initials } from '../lib/format';
+import { useNotifications } from '../notifications/NotificationsContext';
+import { useToast } from '../toast/ToastContext';
 
 export function Layout({ children }: { children: ReactNode }) {
   const { fullName, username, logout } = useAuth();
-  const [unread, setUnread] = useState(0);
+  const { unread, lastNotification } = useNotifications();
+  const { notify } = useToast();
+  const location = useLocation();
+  const lastShown = useRef<number | null>(null);
 
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const { data } = await apiGet<{ count: number }>('/notifications/unread-count');
-        if (active) {
-          setUnread(data.count);
-        }
-      } catch {
-        // счётчик необязателен для работы интерфейса
-      }
-    };
-    void load();
-    const timer = window.setInterval(load, 30_000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, []);
+    if (!lastNotification || lastNotification.id === lastShown.current) {
+      return;
+    }
+    lastShown.current = lastNotification.id;
+    if (location.pathname !== '/notifications') {
+      notify(lastNotification.title || notificationEventLabel(lastNotification.event), 'info');
+    }
+  }, [lastNotification, location.pathname, notify]);
 
   const displayName = fullName || username || 'Пользователь';
 
@@ -40,9 +34,15 @@ export function Layout({ children }: { children: ReactNode }) {
             <span className="brand-name">RealHelpDesk</span>
           </Link>
 
-          <nav className="nav-links">
+          <nav className="nav-links" aria-label="Основная навигация">
             <NavLink to="/" end className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
               Порталы
+            </NavLink>
+            <NavLink to="/tickets" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+              Заявки
+            </NavLink>
+            <NavLink to="/knowledgebase" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+              База знаний
             </NavLink>
             <NavLink
               to="/notifications"

@@ -10,9 +10,11 @@ import type {
   TicketResponse,
   TicketStatus,
 } from '../api/types';
-import { EmptyState, ErrorBanner, PriorityBadge, Spinner, StatusBadge } from '../components/ui';
+import { Badge, EmptyState, ErrorBanner, PriorityBadge, Spinner, StatusBadge } from '../components/ui';
+import { usePortalAccess } from '../hooks/usePortalAccess';
 import { formatBytes, formatDate, initials, priorityLabels, statusLabels } from '../lib/format';
 import { parseRouteId } from '../lib/routeId';
+import { AiTicketPanel } from './ticket/AiTicketPanel';
 
 const STATUSES: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'CLOSED'];
 const PRIORITIES: TicketPriority[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE'];
@@ -23,6 +25,7 @@ export function TicketPage() {
   const ticketId = parseRouteId(params.ticketId);
   const navigate = useNavigate();
   const base = portalId !== null && ticketId !== null ? `/portals/${portalId}/tickets/${ticketId}` : null;
+  const access = usePortalAccess(portalId);
 
   const [ticket, setTicket] = useState<TicketResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -209,9 +212,14 @@ export function TicketPage() {
 
   return (
     <div className="page">
-      <Link to={`/portals/${portalId}`} className="back-link">
-        ← {ticket.portalName}
-      </Link>
+      <div className="back-links">
+        <Link to={`/portals/${portalId}`} className="back-link">
+          ← {ticket.portalName}
+        </Link>
+        <Link to="/tickets" className="back-link">
+          Все заявки
+        </Link>
+      </div>
 
       <div className="card ticket-head">
         <div className="ticket-head-top">
@@ -268,18 +276,25 @@ export function TicketPage() {
           <EmptyState title="Сообщений пока нет" hint="Напишите первое сообщение по заявке." />
         ) : (
           <div className="messages">
-            {messages.map((message) => (
-              <article key={message.id} className="message">
-                <span className="avatar avatar-sm">{initials(message.authorFullName)}</span>
-                <div className="message-body">
-                  <div className="message-meta">
-                    <strong>{message.authorFullName}</strong>
-                    <span className="muted small">{formatDate(message.createdAt)}</span>
+            {messages.map((message) => {
+              const isAi = message.senderType === 'AI' || message.aiGenerated === true;
+              const author = isAi ? message.aiAssistantName || message.authorFullName : message.authorFullName;
+              return (
+                <article key={message.id} className={isAi ? 'message message-ai' : 'message'}>
+                  <span className={isAi ? 'avatar avatar-sm avatar-ai' : 'avatar avatar-sm'}>
+                    {isAi ? 'ИИ' : initials(message.authorFullName)}
+                  </span>
+                  <div className="message-body">
+                    <div className="message-meta">
+                      <strong>{author}</strong>
+                      {isAi ? <Badge tone="ai">ИИ-ассистент</Badge> : null}
+                      <span className="muted small">{formatDate(message.createdAt)}</span>
+                    </div>
+                    <p>{message.messageText}</p>
                   </div>
-                  <p>{message.messageText}</p>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
 
@@ -301,6 +316,10 @@ export function TicketPage() {
           </div>
         </form>
       </section>
+
+      {access.canManage && portalId !== null && ticketId !== null ? (
+        <AiTicketPanel portalId={portalId} ticketId={ticketId} onMessageSent={() => void loadMessages()} />
+      ) : null}
 
       <section className="section">
         <h2>Вложения</h2>

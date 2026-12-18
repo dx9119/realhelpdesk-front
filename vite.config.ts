@@ -25,6 +25,11 @@ export default defineConfig(({ mode }) => {
           target: apiTarget,
           changeOrigin: true,
         },
+        // Виджет капчи раздаётся API по пути /captcha/widget.js (вне /api).
+        '/captcha': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
       },
     },
     preview: {
