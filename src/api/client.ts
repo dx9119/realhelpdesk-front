@@ -51,6 +51,12 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
+function isAbortError(error: unknown): boolean {
+  // DOMException может не наследовать Error в отдельных окружениях (jsdom),
+  // поэтому проверяем имя свойства, а не instanceof.
+  return typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'AbortError';
+}
+
 async function request(path: string, options: RequestOptions = {}): Promise<Response> {
   const token = await tokenProvider();
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
@@ -67,16 +73,33 @@ async function request(path: string, options: RequestOptions = {}): Promise<Resp
     body = JSON.stringify(options.body);
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: options.method ?? 'GET',
-    headers,
-    body,
-    signal: options.signal,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body,
+      signal: options.signal,
+    });
+  } catch (cause) {
+    // Отмену пробрасываем как есть: по ней вызывающий код отличает отмену от сбоя.
+    if (isAbortError(cause)) {
+      throw cause;
+    }
+    throw new ApiError(0, {
+      title: 'Сервер недоступен',
+      detail: 'Не удалось выполнить запрос: нет связи с сервером',
+      code: 'NETWORK_ERROR',
+    });
+  }
 
   if (!response.ok) {
     if (response.status === 401) {
-      unauthorizedHandler?.();
+      try {
+        unauthorizedHandler?.();
+      } catch {
+        // Сбой обработчика не должен подменять исходную ошибку запроса.
+      }
     }
     let problem: ProblemDetail | undefined;
     const contentType = response.headers.get('content-type') ?? '';
@@ -102,8 +125,31 @@ async function readJson<T>(response: Response): Promise<T> {
   if (response.status === 204) {
     return undefined as T;
   }
-  const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  let text: string;
+  try {
+    text = await response.text();
+  } catch (cause) {
+    if (isAbortError(cause)) {
+      throw cause;
+    }
+    throw new ApiError(response.status, {
+      title: 'Обрыв соединения',
+      detail: 'Не удалось прочитать ответ сервера',
+      code: 'NETWORK_ERROR',
+    });
+  }
+  if (!text) {
+    return undefined as T;
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new ApiError(response.status, {
+      title: 'Некорректный ответ сервера',
+      detail: 'Сервер вернул ответ в неожиданном формате',
+      code: 'INVALID_RESPONSE',
+    });
+  }
 }
 
 export async function apiGet<T>(path: string, options?: { signal?: AbortSignal }): Promise<ApiResult<T>> {
