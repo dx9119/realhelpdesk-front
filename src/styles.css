@@ -812,6 +812,10 @@ a.list-row:hover {
   font-size: 1rem;
 }
 
+.empty-state-action {
+  margin-top: 10px;
+}
+
 .pagination {
   display: flex;
   align-items: center;
