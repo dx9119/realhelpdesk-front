@@ -5,6 +5,20 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RealHelpDesk</title>
+    <script>
+      // Применяем тему до первого рендера, чтобы не было вспышки светлой темы.
+      (function () {
+        try {
+          var mode = localStorage.getItem('rh-theme');
+          var dark =
+            mode === 'dark' ||
+            ((!mode || mode === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        } catch (error) {
+          document.documentElement.dataset.theme = 'light';
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

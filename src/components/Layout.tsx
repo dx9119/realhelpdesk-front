@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { notificationEventLabel, initials } from '../lib/format';
 import { useNotifications } from '../notifications/NotificationsContext';
 import { useToast } from '../toast/ToastContext';
+import { ThemeToggle } from './ThemeToggle';
 
 export function Layout({ children }: { children: ReactNode }) {
   const { fullName, username, logout } = useAuth();
@@ -61,6 +62,7 @@ export function Layout({ children }: { children: ReactNode }) {
               {initials(fullName, username)}
             </span>
             <span className="navbar-username">{displayName}</span>
+            <ThemeToggle />
             <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>
               Выйти
             </button>

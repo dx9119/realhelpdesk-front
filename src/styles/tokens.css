@@ -1,0 +1,123 @@
+/* Дизайн-токены. Все цвета интерфейса берутся отсюда. */
+:root {
+  /* Поверхности */
+  --bg: #f3f5fa;
+  --surface: #ffffff;
+  --surface-muted: #f7f9fd;
+  --surface-hover: #f4f8ff;
+  --border: #e2e8f2;
+  --border-strong: #cfd8e6;
+  --overlay: rgba(15, 20, 32, 0.55);
+  --navbar-bg: rgba(255, 255, 255, 0.9);
+  --login-glow-a: #dfe8ff;
+  --login-glow-b: #e8f0ff;
+
+  /* Текст */
+  --text: #1b2437;
+  --muted: #6b7688;
+  --neutral-soft: #eef1f7;
+  --neutral-text: #4a5568;
+  --priority-high-soft: #ffe9d6;
+  --priority-high-text: #b4580c;
+
+  /* Акценты */
+  --primary: #2f6fed;
+  --primary-dark: #2358c4;
+  --primary-soft: #eaf0ff;
+  --primary-soft-hover: #e7f0ff;
+  --primary-border: rgba(47, 111, 237, 0.35);
+  --focus-ring: rgba(47, 111, 237, 0.16);
+
+  --danger: #d64545;
+  --danger-dark: #b53434;
+  --danger-soft: #fdecec;
+  --danger-soft-hover: #fbdede;
+  --danger-border: #f6c9c9;
+
+  --ok: #1f9d63;
+  --ok-dark: #177a4c;
+  --ok-soft: #e3f6ec;
+  --ok-border: #bfe8d1;
+
+  --warn: #c8850a;
+  --warn-dark: #946200;
+  --warn-soft: #fff3d6;
+  --warn-border: rgba(200, 133, 10, 0.4);
+  --notice-info-bg: rgba(47, 111, 237, 0.08);
+  --notice-warn-bg: rgba(200, 133, 10, 0.1);
+  --notice-ok-bg: rgba(31, 157, 99, 0.1);
+
+  --ai: #5b3fc4;
+  --ai-soft: #efe8ff;
+  --ai-border: rgba(124, 92, 255, 0.35);
+
+  /* Тени и слои */
+  --shadow: 0 1px 2px rgba(20, 33, 61, 0.04), 0 10px 30px rgba(20, 33, 61, 0.06);
+  --shadow-sm: 0 1px 2px rgba(20, 33, 61, 0.06);
+  --shadow-lg: 0 24px 60px rgba(20, 33, 61, 0.12);
+  --z-navbar: 20;
+  --z-modal: 100;
+  --z-toast: 200;
+
+  /* Геометрия */
+  --radius: 14px;
+  --radius-sm: 9px;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0f1420;
+  --surface: #171e2e;
+  --surface-muted: #1d2536;
+  --surface-hover: rgba(91, 140, 255, 0.07);
+  --border: #2a3450;
+  --border-strong: #3a4666;
+  --overlay: rgba(15, 20, 32, 0.7);
+  --navbar-bg: rgba(23, 30, 46, 0.88);
+  --login-glow-a: rgba(91, 140, 255, 0.14);
+  --login-glow-b: rgba(91, 140, 255, 0.1);
+
+  --text: #e6ebf5;
+  --muted: #94a0b8;
+  --neutral-soft: #232d44;
+  --neutral-text: #aab4c8;
+  --priority-high-soft: rgba(200, 100, 30, 0.2);
+  --priority-high-text: #eda366;
+
+  --primary: #5b8cff;
+  --primary-dark: #7ba1ff;
+  --primary-soft: rgba(91, 140, 255, 0.16);
+  --primary-soft-hover: rgba(91, 140, 255, 0.22);
+  --primary-border: rgba(91, 140, 255, 0.3);
+  --focus-ring: rgba(91, 140, 255, 0.25);
+
+  --danger: #e05b5b;
+  --danger-dark: #ea8080;
+  --danger-soft: rgba(214, 69, 69, 0.14);
+  --danger-soft-hover: rgba(214, 69, 69, 0.22);
+  --danger-border: rgba(214, 69, 69, 0.4);
+
+  --ok: #35b47a;
+  --ok-dark: #7fd8ac;
+  --ok-soft: rgba(31, 157, 99, 0.14);
+  --ok-border: rgba(31, 157, 99, 0.4);
+
+  --warn: #d99a26;
+  --warn-dark: #e3b45c;
+  --warn-soft: rgba(200, 133, 10, 0.18);
+  --warn-border: rgba(217, 154, 38, 0.4);
+  --notice-info-bg: rgba(91, 140, 255, 0.12);
+  --notice-warn-bg: rgba(217, 154, 38, 0.14);
+  --notice-ok-bg: rgba(53, 180, 122, 0.14);
+
+  --ai: #7c5cff;
+  --ai-soft: rgba(124, 92, 255, 0.1);
+  --ai-border: rgba(124, 92, 255, 0.3);
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
+
+  color-scheme: dark;
+}
