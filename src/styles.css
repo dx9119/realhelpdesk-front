@@ -1702,10 +1702,22 @@ a.list-row:hover {
     padding: 12px;
   }
 
+  /* Вкладки переносятся на новые строки вместо горизонтальной прокрутки:
+     рамка контейнера уходит, подложку делает нижняя граница каждой вкладки. */
+  .tabs,
+  .portal-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    border-bottom: none;
+    padding-bottom: 0;
+    gap: 2px 4px;
+  }
+
   .tab,
   .portal-tab {
     padding: 10px 10px;
     font-size: 0.84rem;
+    border-bottom: 2px solid var(--border);
   }
 
   /* 16px — иначе iOS Safari зумит страницу при фокусе поля. */
