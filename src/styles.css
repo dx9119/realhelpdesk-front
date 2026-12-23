@@ -1021,7 +1021,8 @@ a.list-row:hover {
   scrollbar-width: thin;
 }
 
-.tab {
+.tab,
+.portal-tab {
   padding: 10px 14px;
   border: none;
   border-bottom: 2px solid transparent;
@@ -1034,11 +1035,14 @@ a.list-row:hover {
   cursor: pointer;
 }
 
-.tab:hover {
+.tab:hover,
+.portal-tab:hover {
   color: var(--text);
+  text-decoration: none;
 }
 
-.tab-active {
+.tab-active,
+.portal-tab.active {
   color: var(--primary);
   border-bottom-color: var(--primary);
 }
@@ -1061,25 +1065,6 @@ a.list-row:hover {
 
 .portal-tabs {
   margin-bottom: 4px;
-}
-
-.portal-tab {
-  padding: 10px 14px;
-  border-bottom: 2px solid transparent;
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.portal-tab:hover {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.portal-tab.active {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
 }
 
 /* ---------- Карточка портала с выбором ---------- */

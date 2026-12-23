@@ -240,7 +240,15 @@ export function TicketsSearchPage() {
           />
         </>
       ) : (
-        <EmptyState title="Заявок не найдено" hint="Измените строку поиска, даты или фильтры." />
+        <EmptyState
+          title="Заявок не найдено"
+          hint="Измените строку поиска, даты или фильтры."
+          action={
+            <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilters}>
+              Сбросить фильтры
+            </button>
+          }
+        />
       )}
     </div>
   );
