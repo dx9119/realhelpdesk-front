@@ -139,6 +139,12 @@ a:hover {
   align-items: center;
   gap: 4px;
   flex: 1;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nav-links::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-link {
@@ -737,6 +743,7 @@ a.list-row:hover {
 
 .boot-screen {
   min-height: 100vh;
+  min-height: 100dvh;
   flex-direction: column;
 }
 
@@ -836,6 +843,7 @@ a.list-row:hover {
 /* ---------- Login ---------- */
 .login-screen {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: 24px;
@@ -873,6 +881,7 @@ a.list-row:hover {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .stack {
@@ -1018,7 +1027,14 @@ a.list-row:hover {
   gap: 4px;
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
-  scrollbar-width: thin;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tabs::-webkit-scrollbar,
+.portal-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab,
@@ -1155,6 +1171,7 @@ a.list-row:hover {
   flex-direction: column;
   width: min(560px, 100%);
   max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1522,37 +1539,173 @@ a.list-row:hover {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 760px) {
+  .container {
+    padding: 18px 16px 48px;
+  }
+
+  .page {
+    gap: 16px;
+  }
+
   .navbar-inner {
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 10px;
+    padding: 10px 16px;
+  }
+
+  .brand-name {
+    font-size: 0.95rem;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 0.72rem;
+  }
+
+  .avatar {
+    width: 30px;
+    height: 30px;
   }
 
   .nav-links {
     order: 3;
-    width: 100%;
-    overflow-x: auto;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+
+  .nav-link {
+    padding: 6px 8px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .nav-badge {
+    margin-left: 4px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    font-size: 0.65rem;
   }
 
   .navbar-user {
     margin-left: auto;
+    gap: 8px;
   }
 
   .navbar-username {
     display: none;
   }
 
+  /* Формы и карточки компактнее на узком экране */
+  .form-card,
+  .filter-card {
+    padding: 16px;
+  }
+
+  .ticket-head {
+    padding: 16px;
+  }
+
+  .profile-summary {
+    padding: 14px 16px;
+  }
+
+  .profile-row {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 7px 0;
+  }
+
+  .profile-row > span:last-child {
+    text-align: right;
+  }
+
+  .toolbar-main {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .toolbar-main input {
+    flex: 1 1 140px;
+  }
+
+  /* Два поля фильтров в строку — фильтр не занимает весь экран */
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* Поля «подпись + select» на всю ширину */
+  .ticket-actions .field-inline,
+  .toolbar .field-inline {
+    width: 100%;
+  }
+
+  .ticket-actions .field-inline select,
+  .toolbar .field-inline select {
+    flex: 1;
+    min-width: 0;
+  }
+
   .ticket-actions .btn-danger {
     margin-left: 0;
   }
 
+  /* Заголовки и мета в списках переносятся, а не обрезаются */
   .list-row {
     align-items: flex-start;
     flex-direction: column;
     gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .list-row-title,
+  .list-row-meta {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+
+  .list-row-title {
+    align-items: baseline;
+    flex-wrap: wrap;
   }
 
   .badge-group {
     justify-content: flex-start;
+  }
+
+  .portal-select {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .form-actions .btn,
+  .modal-footer .btn {
+    flex: 1 1 140px;
+  }
+
+  .modal-footer {
+    flex-wrap: wrap;
+  }
+
+  .login-card {
+    padding: 24px 20px;
+  }
+
+  .message {
+    padding: 12px;
+  }
+
+  .tab,
+  .portal-tab {
+    padding: 10px 10px;
+    font-size: 0.84rem;
   }
 
   /* 16px — иначе iOS Safari зумит страницу при фокусе поля. */
@@ -1564,11 +1717,31 @@ a.list-row:hover {
 
   /* Тач-таргеты ≥ 44px по высоте. */
   .btn,
-  .nav-link {
+  .nav-link,
+  .icon-button {
     min-height: 44px;
   }
 
+  .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
   .btn {
-    padding: 11px 18px;
+    padding: 10px 14px;
+    white-space: normal;
+  }
+
+  .btn-sm {
+    padding: 8px 10px;
+  }
+
+  .modal-header,
+  .modal-footer {
+    padding: 12px 16px;
+  }
+
+  .pagination {
+    gap: 10px;
   }
 }
